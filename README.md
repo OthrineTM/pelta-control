@@ -59,6 +59,7 @@ pelta-control nr on
 pelta-control latency low | stable
 pelta-control sleep 10            # 0 = never
 pelta-control export-eq
+pelta-control quit                # close the tray app
 ```
 
 ## Protocol

@@ -43,6 +43,7 @@ def main(argv):
     p = argparse.ArgumentParser(prog="pelta-control", description="ASUS ROG Pelta control for Linux")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("gui", help="open the control panel (default)").add_argument("--tray", action="store_true")
+    sub.add_parser("quit", help="close the running tray app")
     sub.add_parser("status", help="show headset state")
     sub.add_parser("battery", help="print battery percent only")
     s = sub.add_parser("light", help="set lighting")
@@ -61,6 +62,9 @@ def main(argv):
     if args.cmd in (None, "gui"):
         from .gui import main as gui_main
         return gui_main(sys.argv[:1] + (["--tray"] if getattr(args, "tray", False) else []))
+    if args.cmd == "quit":
+        from .gui import signal_running_instance
+        return 0 if signal_running_instance(b"quit") else 1
     if args.cmd == "export-eq":
         for path in eq_presets.export():
             print(path)

@@ -8,6 +8,7 @@ DEST="$HOME/.local/share/pelta-control"
 RULE=/etc/udev/rules.d/70-rog-pelta.rules
 
 if [[ "${1:-}" == "--uninstall" ]]; then
+    python3 -B "$SRC/pelta-control" quit 2>/dev/null || true
     rm -rf "$DEST"
     rm -f "$HOME/.local/bin/pelta-control" \
           "$HOME/.local/share/applications/pelta-control.desktop" \
@@ -19,6 +20,8 @@ fi
 
 python3 -c 'import PySide6' 2>/dev/null || { echo "PySide6 missing: sudo pacman -S pyside6"; exit 1; }
 
+FIRST_INSTALL=1
+[[ -d "$DEST" ]] && FIRST_INSTALL=
 rm -rf "$DEST"
 mkdir -p "$DEST" "$HOME/.local/bin" "$HOME/.local/share/applications" \
          "$HOME/.local/share/icons/hicolor/scalable/apps" "$HOME/.config/autostart"
@@ -41,11 +44,13 @@ fi
 ln -sf "$DEST/pelta-control" "$HOME/.local/bin/pelta-control"
 cp "$SRC/icons/pelta-control.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/"
 cp "$SRC/pelta-control.desktop" "$HOME/.local/share/applications/"
-sed 's|^Exec=.*|Exec=pelta-control gui --tray|' "$SRC/pelta-control.desktop" \
-    > "$HOME/.config/autostart/pelta-control.desktop"
+if [[ -n "$FIRST_INSTALL" ]]; then  # an update keeps the user's choice
+    sed 's|^Exec=.*|Exec=pelta-control gui --tray|' "$SRC/pelta-control.desktop" \
+        > "$HOME/.config/autostart/pelta-control.desktop"
+fi
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
-echo "Installed to $DEST (tray icon starts at login)."
+echo "Installed to $DEST${FIRST_INSTALL:+ (tray icon starts at login)}."
 if [[ ! -f $RULE ]]; then
     echo "Device access missing. Run once:"
     echo "  sudo install -m644 '$SRC/70-rog-pelta.rules' /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw"

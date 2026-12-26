@@ -521,13 +521,13 @@ class Window(QWidget):
 INSTANCE_NAME = f"pelta-control-{os.getuid()}"
 
 
-def signal_running_instance(show):
-    """Return True if another instance is running (and ask it to show its window)."""
+def signal_running_instance(message):
+    """Return True if another instance is running. It acts on b"show" and b"quit"."""
     sock = QLocalSocket()
     sock.connectToServer(INSTANCE_NAME)
     if not sock.waitForConnected(300):
         return False
-    sock.write(b"show" if show else b"noop")
+    sock.write(message)
     sock.waitForBytesWritten(300)
     sock.disconnectFromServer()
     return True
@@ -541,9 +541,12 @@ def listen_for_instances(win):
     def on_connection():
         conn = server.nextPendingConnection()
         conn.waitForReadyRead(300)
-        if conn.readAll().data() == b"show":
+        message = conn.readAll().data()
+        if message == b"show":
             win.show_window()
         conn.disconnectFromServer()
+        if message == b"quit":
+            QApplication.quit()
 
     server.newConnection.connect(on_connection)
 
@@ -551,7 +554,7 @@ def listen_for_instances(win):
 def main(argv=None):
     argv = sys.argv if argv is None else argv
     app = QApplication(argv)
-    if signal_running_instance(show="--tray" not in argv):
+    if signal_running_instance(b"noop" if "--tray" in argv else b"show"):
         return 0
     app.setApplicationName(APP_NAME)
     app.setDesktopFileName("pelta-control")
