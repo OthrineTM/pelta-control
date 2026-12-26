@@ -30,7 +30,7 @@ mkdir -p "$DEST/assets"
 if [[ -d "$SRC/assets" ]]; then
     cp "$SRC"/assets/* "$DEST/assets/"
 else
-    RES=$(find "$HOME/Downloads" -maxdepth 6 -type d -path '*ROG PELTA*/resources' 2>/dev/null | head -1)
+    RES=$(find "$HOME/Downloads" -maxdepth 6 -type d -path '*ROG PELTA*/resources' 2>/dev/null | head -1 || true)
     if [[ -n "$RES" ]]; then
         cp "$RES"/ROGFonts-Regular-*.ttf "$DEST/assets/ROGFonts-Regular.ttf" 2>/dev/null || true
         cp "$RES"/A501-*.svg "$DEST/assets/A501.svg" 2>/dev/null || true
