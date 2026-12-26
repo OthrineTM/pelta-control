@@ -20,8 +20,9 @@ fi
 
 python3 -c 'import PySide6' 2>/dev/null || { echo "PySide6 missing: sudo pacman -S pyside6"; exit 1; }
 
+# the launcher entry is written late, so an install that stopped halfway still counts as first
 FIRST_INSTALL=1
-[[ -d "$DEST" ]] && FIRST_INSTALL=
+[[ -e "$HOME/.local/share/applications/pelta-control.desktop" ]] && FIRST_INSTALL=
 rm -rf "$DEST"
 mkdir -p "$DEST" "$HOME/.local/bin" "$HOME/.local/share/applications" \
          "$HOME/.local/share/icons/hicolor/scalable/apps" "$HOME/.config/autostart"
