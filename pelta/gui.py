@@ -315,18 +315,18 @@ class Window(QWidget):
         sleep = CutPanel("Auto sleep")
         lay = QVBoxLayout(sleep)
         self.sleep = TileGroup([(f"{m} min" if m else "Never", m) for m in device.SLEEP_MINUTES], columns=6)
-        self.sleep.changed.connect(self.apply_power)
+        self.sleep.changed.connect(lambda v: self.apply_power(sleep_minutes=v))
         lay.addWidget(self.sleep)
 
         low = CutPanel("Low battery warning")
         lay = QVBoxLayout(low)
         lay.addWidget(caption("Lights blink below"))
         self.low_level = TileGroup([(f"{v}%" if v else "Off", v) for v in device.LOW_BATTERY_LEVELS], columns=6)
-        self.low_level.changed.connect(self.apply_power)
+        self.low_level.changed.connect(lambda v: self.apply_power(low_battery_level=v))
         lay.addWidget(self.low_level)
         lay.addSpacing(6)
         self.low_voice = Toggle("Voice prompt on low battery")
-        self.low_voice.toggled.connect(self.apply_power)
+        self.low_voice.toggled.connect(lambda v: self.apply_power(low_battery_voice=v))
         lay.addWidget(self.low_voice)
         return self.page(sleep, low)
 
@@ -494,8 +494,12 @@ class Window(QWidget):
     def apply_sidetone_level(self):
         self.send(lambda d: d.set_sidetone_level(self.sidetone_level.slider.value()))
 
-    def apply_power(self, *_):
-        self.send(lambda d: d.set_power(self.sleep.value(), self.low_level.value(), self.low_voice.isChecked()))
+    def apply_power(self, **change):
+        # One command sets all three; the headset may hold values without a tile, so send its own for the rest.
+        s = self.state
+        for name, value in change.items():
+            setattr(s, name, value)
+        self.send(lambda d: d.set_power(s.sleep_minutes, s.low_battery_level, s.low_battery_voice))
 
     def on_accent_mode(self, mode):
         self.settings.setValue("accent", mode)
