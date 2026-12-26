@@ -81,6 +81,8 @@ class Pelta:
             self.fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
         except PermissionError:
             raise PeltaError(f"No permission for {path}. Install 70-rog-pelta.rules (see README).")
+        except OSError as e:
+            raise PeltaError(f"Cannot open {path}: {e.strerror}") from e
 
     def close(self):
         if self.fd is not None:
@@ -103,6 +105,18 @@ class Pelta:
         except OSError as e:
             raise PeltaError(f"Write failed: {e}") from e
 
+    def _read(self):
+        """One input report, or None if nothing is pending. Raises PeltaError once the device is gone."""
+        try:
+            report = os.read(self.fd, REPORT_LEN + 1)
+        except BlockingIOError:
+            return None
+        except OSError as e:
+            raise PeltaError("Headset dongle disconnected") from e
+        if not report:
+            raise PeltaError("Headset dongle disconnected")
+        return report
+
     def _transact(self, payload, match, timeout=1.0):
         """Send payload and return the first input report starting with `match`."""
         self._drain()
@@ -112,9 +126,8 @@ class Pelta:
             ready, _, _ = select.select([self.fd], [], [], left)
             if not ready:
                 break
-            try:
-                report = os.read(self.fd, REPORT_LEN + 1)
-            except BlockingIOError:
+            report = self._read()
+            if report is None:
                 continue
             if report[0] == REPORT_ID and report[1:1 + len(match)] == bytes(match):
                 return report
@@ -122,9 +135,7 @@ class Pelta:
 
     def _drain(self):
         while select.select([self.fd], [], [], 0)[0]:
-            try:
-                os.read(self.fd, REPORT_LEN + 1)
-            except BlockingIOError:
+            if self._read() is None:
                 break
 
     def get(self, cmd, sub=b""):
