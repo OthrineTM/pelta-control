@@ -26,7 +26,8 @@ def print_status(s):
     if not s.connected:
         print("Headset: off or out of range")
         return
-    print(f"Battery:          {s.battery}%{' (charging)' if s.charging else ''}")
+    battery = "unknown" if s.battery is None else f"{s.battery}%"
+    print(f"Battery:          {battery}{' (charging)' if s.charging else ''}")
     effect = "Off" if s.brightness == 0 else device.EFFECTS.get(s.effect, s.effect)
     print(f"Lighting:         {effect}, {s.brightness}%, #{bytes(s.color).hex()}")
     print(f"Noise reduction:  {'on' if s.noise_reduction else 'off'}")
@@ -74,7 +75,11 @@ def main(argv):
                 print("Headset is off or out of range", file=sys.stderr)
                 return 2
             if args.cmd == "battery":
-                print(d.power_info()[1])
+                battery = d.power_info()[1]
+                if battery is None:
+                    print("Battery level unknown", file=sys.stderr)
+                    return 3
+                print(battery)
             elif args.cmd == "light":
                 effects = {"static": 1, "breathing": 2, "strobing": 3, "cycle": 4}
                 if args.effect == "off":

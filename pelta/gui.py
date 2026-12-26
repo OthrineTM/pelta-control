@@ -428,7 +428,8 @@ class Window(QWidget):
     def update_tray(self, s):
         self.tray.setIcon(battery_icon(s.battery, s.charging, s.connected))
         tip = "ROG Pelta: headset off" if not s.connected else \
-            f"ROG Pelta: {s.battery}%" + (" (charging)" if s.charging else "")
+            "ROG Pelta: " + ("battery unknown" if s.battery is None else f"{s.battery}%") + \
+            (" (charging)" if s.charging else "")
         self.tray.setToolTip(tip)
         if s.connected and s.battery is not None and not s.charging:
             if s.battery <= LOW_BATTERY_ALERT and not self.alerted_low:
