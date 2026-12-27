@@ -44,10 +44,12 @@ else
 fi
 ln -sf "$DEST/pelta-control" "$HOME/.local/bin/pelta-control"
 cp "$SRC/icons/pelta-control.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/"
-cp "$SRC/pelta-control.desktop" "$HOME/.local/share/applications/"
-if [[ -n "$FIRST_INSTALL" ]]; then  # an update keeps the user's choice
-    sed 's|^Exec=.*|Exec=pelta-control gui --tray|' "$SRC/pelta-control.desktop" \
-        > "$HOME/.config/autostart/pelta-control.desktop"
+# full path: ~/.local/bin is often not in PATH yet when the session starts autostart entries
+BIN="$HOME/.local/bin/pelta-control"
+AUTOSTART="$HOME/.config/autostart/pelta-control.desktop"
+sed "s|^Exec=.*|Exec=\"$BIN\"|" "$SRC/pelta-control.desktop" > "$HOME/.local/share/applications/pelta-control.desktop"
+if [[ -n "$FIRST_INSTALL" || -e "$AUTOSTART" ]]; then  # an update keeps the user's choice
+    sed "s|^Exec=.*|Exec=\"$BIN\" gui --tray|" "$SRC/pelta-control.desktop" > "$AUTOSTART"
 fi
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
